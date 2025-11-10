@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>交易所价差监控系统</title>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            color: white;
+            padding: 24px 32px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            color: #bdc3c7;
+            font-size: 14px;
+        }
+
+        .controls {
+            padding: 24px 32px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .control-row {
+            display: flex;
+            gap: 16px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            min-width: 180px;
+        }
+
+        .control-group label {
+            font-size: 14px;
+            font-weight: 500;
+            color: #495057;
+        }
+
+        .control-group select,
+        .control-group input {
+            padding: 8px 12px;
+            border: 1px solid #ced4da;
+            border-radius: 6px;
+            font-size: 14px;
+            background: white;
+            transition: border-color 0.2s;
+        }
+
+        .control-group select:focus,
+        .control-group input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            align-self: flex-end;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+
+        .chart-controls {
+            padding: 16px 32px;
+            background: white;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .toggle-group {
+            display: flex;
+            background: #f8f9fa;
+            border-radius: 6px;
+            padding: 4px;
+            width: fit-content;
+        }
+
+        .toggle-btn {
+            padding: 8px 16px;
+            border: none;
+            background: transparent;
+            border-radius: 4px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: #6c757d;
+        }
+
+        .toggle-btn.active {
+            background: white;
+            color: #495057;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        .chart-container {
+            padding: 32px;
+            height: 500px;
+            background: white;
+        }
+
+        .chart {
+            width: 100%;
+            height: 100%;
+        }
+
+        .statistics {
+            padding: 24px 32px;
+            background: #f8f9fa;
+            border-top: 1px solid #e9ecef;
+        }
+
+        .statistics h3 {
+            font-size: 18px;
+            color: #495057;
+            margin-bottom: 16px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 16px;
+            border-radius: 8px;
+            border: 1px solid #e9ecef;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #6c757d;
+            margin-bottom: 4px;
+        }
+
+        .stat-value {
+            font-size: 18px;
+            font-weight: 600;
+            color: #495057;
+        }
+
+        .stat-percent {
+            font-size: 14px;
+            color: #6c757d;
+            margin-left: 8px;
+        }
+
+        .positive {
+            color: #28a745;
+        }
+
+        .negative {
+            color: #dc3545;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #6c757d;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        @media (max-width: 768px) {
+            .control-row {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .control-group {
+                min-width: 100%;
+            }
+
+            .btn-primary {
+                width: 100%;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>交易所价差监控系统</h1>
+            <p>实时监控不同交易所间的价差，发现套利机会</p>
+        </div>
+
+        <div class="controls">
+            <div class="control-row">
+                <div class="control-group">
+                    <label>A交易所</label>
+                    <select id="exchangeA">
+                        <option value="binance">币安 (Binance)</option>
+                        <option value="okx">OKX</option>
+                        <option value="bybit">Bybit</option>
+                        <option value="huobi">火币 (Huobi)</option>
+                        <option value="kucoin">库币 (KuCoin)</option>
+                    </select>
+                </div>
+
+                <div class="control-group">
+                    <label>B交易所</label>
+                    <select id="exchangeB">
+                        <option value="okx">OKX</option>
+                        <option value="binance">币安 (Binance)</option>
+                        <option value="bybit">Bybit</option>
+                        <option value="huobi">火币 (Huobi)</option>
+                        <option value="kucoin">库币 (KuCoin)</option>
+                    </select>
+                </div>
+
+                <div class="control-group">
+                    <label>交易对</label>
+                    <input type="text" id="symbol" placeholder="例如: BTC/USDT" value="BTC/USDT">
+                </div>
+
+                <button class="btn-primary" onclick="loadData()">查询数据</button>
+            </div>
+        </div>
+
+        <div class="chart-controls">
+            <div class="toggle-group">
+                <button class="toggle-btn active" onclick="switchView('percent')">价差百分比</button>
+                <button class="toggle-btn" onclick="switchView('absolute')">绝对价差</button>
+            </div>
+        </div>
+
+        <div class="chart-container">
+            <div id="chart" class="chart"></div>
+        </div>
+
+        <div class="statistics">
+            <h3>统计信息</h3>
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-label">最大价差</div>
+                    <div class="stat-value">
+                        <span id="maxDiff">--</span>
+                        <span id="maxDiffPercent" class="stat-percent">--</span>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">最小价差</div>
+                    <div class="stat-value">
+                        <span id="minDiff">--</span>
+                        <span id="minDiffPercent" class="stat-percent">--</span>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">平均价差</div>
+                    <div class="stat-value">
+                        <span id="avgDiff">--</span>
+                        <span id="avgDiffPercent" class="stat-percent">--</span>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">数据时间范围</div>
+                    <div class="stat-value" id="timeRange">最近24小时</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let myChart = null;
+        let currentView = 'percent';
+        let mockData = null;
+
+        // 初始化图表
+        function initChart() {
+            myChart = echarts.init(document.getElementById('chart'));
+
+            const option = {
+                title: {
+                    text: '价差趋势图',
+                    left: 'center',
+                    textStyle: {
+                        fontSize: 16,
+                        color: '#495057'
+                    }
+                },
+                tooltip: {
+                    trigger: 'axis',
+                    formatter: function(params) {
+                        const data = params[0];
+                        const point = mockData.dataPoints[data.dataIndex];
+                        return `
+                            <div>
+                                <strong>${new Date(point.timestamp).toLocaleString()}</strong><br/>
+                                A交易所价格: ${point.priceA}<br/>
+                                B交易所价格: ${point.priceB}<br/>
+                                ${currentView === 'percent' ?
+                                    `价差百分比: ${point.priceDiffPercent.toFixed(3)}%` :
+                                    `绝对价差: ${point.priceDiff.toFixed(2)}`}
+                            </div>
+                        `;
+                    }
+                },
+                grid: {
+                    left: '3%',
+                    right: '4%',
+                    bottom: '3%',
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'time',
+                    boundaryGap: false
+                },
+                yAxis: {
+                    type: 'value',
+                    name: currentView === 'percent' ? '价差百分比 (%)' : '绝对价差',
+                    axisLabel: {
+                        formatter: currentView === 'percent' ? '{value}%' : '{value}'
+                    }
+                },
+                series: []
+            };
+
+            myChart.setOption(option);
+        }
+
+        // 生成模拟数据
+        function generateMockData() {
+            const now = Date.now();
+            const dataPoints = [];
+            let basePrice = 43000;
+
+            // 生成24小时的5分钟K线数据 (288个数据点)
+            for (let i = 0; i < 288; i++) {
+                const timestamp = now - (288 - i) * 5 * 60 * 1000;
+
+                // 生成A交易所价格
+                const priceA = basePrice + (Math.random() - 0.5) * 200;
+
+                // 生成B交易所价格（与A有一定价差）
+                const spread = (Math.random() - 0.5) * 50; // -25 到 25 的价差
+                const priceB = priceA + spread;
+
+                const priceDiff = priceB - priceA;
+                const priceDiffPercent = (priceDiff / priceA) * 100;
+
+                dataPoints.push({
+                    timestamp,
+                    priceA,
+                    priceB,
+                    priceDiff,
+                    priceDiffPercent
+                });
+
+                basePrice = priceA; // 下一轮以此为基础
+            }
+
+            // 计算统计信息
+            const maxDiff = Math.max(...dataPoints.map(p => p.priceDiff));
+            const minDiff = Math.min(...dataPoints.map(p => p.priceDiff));
+            const avgDiff = dataPoints.reduce((sum, p) => sum + p.priceDiff, 0) / dataPoints.length;
+
+            const maxDiffPercent = Math.max(...dataPoints.map(p => p.priceDiffPercent));
+            const minDiffPercent = Math.min(...dataPoints.map(p => p.priceDiffPercent));
+            const avgDiffPercent = dataPoints.reduce((sum, p) => sum + p.priceDiffPercent, 0) / dataPoints.length;
+
+            mockData = {
+                symbol: 'BTC/USDT',
+                timeFrame: '5m',
+                timeRange: {
+                    startTime: dataPoints[0].timestamp,
+                    endTime: dataPoints[dataPoints.length - 1].timestamp
+                },
+                dataPoints,
+                statistics: {
+                    maxDiff,
+                    minDiff,
+                    avgDiff,
+                    maxDiffPercent,
+                    minDiffPercent,
+                    avgDiffPercent
+                }
+            };
+
+            return mockData;
+        }
+
+        // 更新图表
+        function updateChart() {
+            if (!myChart || !mockData) return;
+
+            const seriesData = mockData.dataPoints.map(point => [
+                point.timestamp,
+                currentView === 'percent' ? point.priceDiffPercent : point.priceDiff
+            ]);
+
+            const option = {
+                title: {
+                    text: `价差趋势图 - ${currentView === 'percent' ? '百分比' : '绝对值'}`,
+                    left: 'center',
+                    textStyle: {
+                        fontSize: 16,
+                        color: '#495057'
+                    }
+                },
+                series: [{
+                    name: currentView === 'percent' ? '价差百分比' : '绝对价差',
+                    type: 'line',
+                    smooth: true,
+                    symbol: 'none',
+                    lineStyle: {
+                        width: 2,
+                        color: currentView === 'percent' ?
+                            new echarts.graphic.LinearGradient(0, 0, 1, 0, [
+                                {offset: 0, color: '#667eea'},
+                                {offset: 1, color: '#764ba2'}
+                            ]) :
+                            new echarts.graphic.LinearGradient(0, 0, 1, 0, [
+                                {offset: 0, color: '#28a745'},
+                                {offset: 1, color: '#ffc107'}
+                            ])
+                    },
+                    areaStyle: {
+                        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                            { offset: 0, color: currentView === 'percent' ? 'rgba(102, 126, 234, 0.3)' : 'rgba(40, 167, 69, 0.3)' },
+                            { offset: 1, color: 'rgba(255, 255, 255, 0.1)' }
+                        ])
+                    },
+                    data: seriesData
+                }],
+                yAxis: {
+                    name: currentView === 'percent' ? '价差百分比 (%)' : '绝对价差',
+                    axisLabel: {
+                        formatter: currentView === 'percent' ? '{value}%' : '{value}'
+                    }
+                }
+            };
+
+            myChart.setOption(option);
+        }
+
+        // 更新统计信息
+        function updateStatistics() {
+            if (!mockData) return;
+
+            const { statistics } = mockData;
+
+            document.getElementById('maxDiff').textContent = statistics.maxDiff.toFixed(2);
+            document.getElementById('maxDiffPercent').textContent = `(${statistics.maxDiffPercent.toFixed(3)}%)`;
+            document.getElementById('maxDiffPercent').className = statistics.maxDiffPercent >= 0 ? 'stat-percent positive' : 'stat-percent negative';
+
+            document.getElementById('minDiff').textContent = statistics.minDiff.toFixed(2);
+            document.getElementById('minDiffPercent').textContent = `(${statistics.minDiffPercent.toFixed(3)}%)`;
+            document.getElementById('minDiffPercent').className = statistics.minDiffPercent >= 0 ? 'stat-percent positive' : 'stat-percent negative';
+
+            document.getElementById('avgDiff').textContent = statistics.avgDiff.toFixed(2);
+            document.getElementById('avgDiffPercent').textContent = `(${statistics.avgDiffPercent.toFixed(3)}%)`;
+            document.getElementById('avgDiffPercent').className = statistics.avgDiffPercent >= 0 ? 'stat-percent positive' : 'stat-percent negative';
+
+            const startTime = new Date(mockData.timeRange.startTime);
+            const endTime = new Date(mockData.timeRange.endTime);
+            document.getElementById('timeRange').textContent =
+                `${startTime.toLocaleDateString()} ${startTime.toLocaleTimeString()} - ${endTime.toLocaleTimeString()}`;
+        }
+
+        // 切换视图
+        function switchView(view) {
+            currentView = view;
+
+            // 更新按钮状态
+            document.querySelectorAll('.toggle-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+
+            // 更新图表
+            updateChart();
+        }
+
+        // 加载数据
+        function loadData() {
+            const exchangeA = document.getElementById('exchangeA').value;
+            const exchangeB = document.getElementById('exchangeB').value;
+            const symbol = document.getElementById('symbol').value;
+
+            if (!symbol) {
+                alert('请输入交易对符号');
+                return;
+            }
+
+            if (exchangeA === exchangeB) {
+                alert('请选择不同的交易所');
+                return;
+            }
+
+            // 生成模拟数据
+            generateMockData();
+
+            // 更新图表和统计信息
+            updateChart();
+            updateStatistics();
+        }
+
+        // 页面加载完成后初始化
+        window.onload = function() {
+            initChart();
+            // 自动加载一次数据
+            loadData();
+        };
+
+        // 窗口大小改变时重新渲染图表
+        window.onresize = function() {
+            if (myChart) {
+                myChart.resize();
+            }
+        };
+    </script>
+</body>
+</html>
